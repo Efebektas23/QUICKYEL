@@ -32,6 +32,26 @@
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form focus (<16px triggers zoom) */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 
   /* Custom scrollbar */
@@ -191,6 +211,15 @@
   /* Touch target minimum */
   .touch-target {
     @apply min-w-[48px] min-h-[48px];
+  }
+
+  /* Hide horizontal scrollbar for mobile chip strips */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 

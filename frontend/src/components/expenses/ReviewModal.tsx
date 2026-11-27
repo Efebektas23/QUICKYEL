@@ -218,7 +218,7 @@ export function ReviewModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -228,36 +228,43 @@ export function ReviewModal({
           className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"
         />
 
-        {/* Modal */}
+        {/* Modal — Bottom sheet on mobile, centered dialog on desktop */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl"
+          initial={{ opacity: 0, y: 32 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 32 }}
+          transition={{ type: "spring", stiffness: 420, damping: 34 }}
+          className="relative w-full max-w-2xl max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto bg-slate-900 rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-800 shadow-2xl"
         >
+          {/* Mobile sheet handle */}
+          <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-slate-900">
+            <div className="w-10 h-1 rounded-full bg-slate-700" />
+          </div>
+
           {/* Header */}
-          <div className="sticky top-0 z-10 flex items-center justify-between p-6 bg-slate-900 border-b border-slate-800">
+          <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3.5 sm:p-6 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-display font-bold text-white">
+                <h2 className="text-lg sm:text-xl font-display font-bold text-white">
                   Review Expense
                 </h2>
                 <ReclassifiedAssetBadge expense={expense} size="md" />
               </div>
-              <p className="text-sm text-slate-400">
+              <p className="text-xs sm:text-sm text-slate-400">
                 Verify the extracted data before saving
               </p>
             </div>
             <button
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+              className="p-2.5 -mr-1 text-slate-400 hover:text-white hover:bg-slate-800 active:bg-slate-800 rounded-xl transition-colors"
+              aria-label="Close"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Content */}
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             {isExpenseReclassifiedToAsset(expense) && (
               <div className="mb-4 p-3 rounded-xl bg-violet-500/10 border border-violet-500/25">
                 <p className="text-violet-200 text-sm font-medium">
@@ -541,6 +548,7 @@ export function ReviewModal({
                   </label>
                   <input
                     type="number"
+                    inputMode="decimal"
                     step="0.01"
                     {...register("original_amount", { valueAsNumber: true })}
                     className="input-field"
@@ -617,6 +625,7 @@ export function ReviewModal({
                         </label>
                         <input
                           type="number"
+                          inputMode="decimal"
                           step="0.01"
                           {...register("gst_amount", { valueAsNumber: true })}
                           className="input-field"
@@ -632,6 +641,7 @@ export function ReviewModal({
                         </label>
                         <input
                           type="number"
+                          inputMode="decimal"
                           step="0.01"
                           {...register("hst_amount", { valueAsNumber: true })}
                           className="input-field"
@@ -647,6 +657,7 @@ export function ReviewModal({
                         </label>
                         <input
                           type="number"
+                          inputMode="decimal"
                           step="0.01"
                           {...register("pst_amount", { valueAsNumber: true })}
                           className="input-field"
@@ -682,13 +693,13 @@ export function ReviewModal({
                   />
                 </div>
 
-                {/* Actions */}
-                <div className="flex gap-3 pt-4">
+                {/* Sticky Actions on Mobile */}
+                <div className="sticky bottom-0 -mx-4 sm:mx-0 px-4 sm:px-0 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-0 bg-slate-900/95 backdrop-blur-md sm:bg-transparent border-t border-slate-800 sm:border-0 flex gap-3 mt-4">
                   <button
                     type="button"
                     onClick={verifyWithoutChanges}
                     disabled={isSubmitting}
-                    className="btn-secondary flex-1"
+                    className="btn-secondary flex-1 px-3 sm:px-6 text-sm sm:text-base"
                   >
                     {isSubmitting ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -700,7 +711,7 @@ export function ReviewModal({
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="btn-primary flex-1"
+                    className="btn-primary flex-1 px-3 sm:px-6 text-sm sm:text-base"
                   >
                     {isSubmitting ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

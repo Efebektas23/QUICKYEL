@@ -270,23 +270,23 @@ export default function DashboardPage() {
   const companyCard = summary?.by_payment_source?.company_expenses || 0;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 md:space-y-8">
       {/* Page Header with Period Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-display font-bold text-white">
             Dashboard
           </h1>
-          <p className="text-slate-400 text-sm mt-0.5">
+          <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
             Track your business at a glance
           </p>
         </div>
-        <div className="flex gap-2 items-center">
+        <div className="flex gap-2 items-center justify-between sm:justify-end">
           {/* Period Selector */}
           <div className="relative">
             <button
               onClick={() => setShowPeriodMenu(!showPeriodMenu)}
-              className="flex items-center gap-2 px-3 md:px-4 py-2 md:py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm font-medium text-white hover:bg-slate-700 transition-colors"
+              className="flex items-center gap-2 px-3.5 md:px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm font-medium text-white hover:bg-slate-700 active:bg-slate-700 transition-colors"
             >
               <Calendar className="w-4 h-4 text-amber-500" />
               {currentPeriod.shortLabel}
@@ -307,7 +307,7 @@ export default function DashboardPage() {
                 <motion.div
                   initial={{ opacity: 0, y: -5 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="absolute right-0 top-full mt-2 z-50 w-64 bg-slate-800 border border-slate-700 rounded-xl shadow-xl overflow-hidden"
+                  className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-50 w-[min(17rem,calc(100vw-2rem))] sm:w-64 bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden"
                 >
                   <div className="p-2 border-b border-slate-700">
                     <p className="text-xs text-slate-500 px-2 py-1">
@@ -340,6 +340,14 @@ export default function DashboardPage() {
               </>
             )}
           </div>
+
+          <Link
+            href="/revenue"
+            className="sm:hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold active:scale-95 transition-transform"
+          >
+            <DollarSign className="w-4 h-4" />
+            Add Revenue
+          </Link>
 
           <Link href="/revenue" className="btn-secondary hidden sm:flex">
             <DollarSign className="w-5 h-5" />
@@ -500,7 +508,7 @@ export default function DashboardPage() {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="card p-6"
+          className="card p-4 sm:p-6"
         >
           <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
             <DollarSign className="w-5 h-5 text-amber-500" />

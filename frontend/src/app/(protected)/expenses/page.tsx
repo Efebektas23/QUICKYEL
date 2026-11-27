@@ -343,7 +343,7 @@ export default function ExpensesPage() {
   const hasActiveFilters = filter.category || filter.verified_only !== undefined || filter.quarter || filter.account || filter.source || isSearchActive;
 
   const chipClass = (isActive: boolean) => cn(
-    "text-sm rounded-full px-3 py-1.5 border transition-colors appearance-none cursor-pointer pr-7 bg-no-repeat bg-[right_8px_center] bg-[length:12px]",
+    "flex-shrink-0 text-sm rounded-full px-3.5 py-2 md:px-3 md:py-1.5 border transition-colors appearance-none cursor-pointer pr-7 bg-no-repeat bg-[right_8px_center] bg-[length:12px]",
     "bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%2394a3b8%22%20stroke-width=%222%22%3E%3Cpath%20d=%22m6%209%206%206%206-6%22/%3E%3C/svg%3E')]",
     isActive
       ? "border-amber-500/50 bg-amber-500/10 text-amber-400"
@@ -386,8 +386,8 @@ export default function ExpensesPage() {
               setSearchQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by vendor, amount (1,250 CAD), date, memo, category..."
-            className="flex-1 bg-transparent text-white placeholder-slate-500 px-3 py-3 md:py-3.5 text-sm md:text-base outline-none"
+            placeholder="Search vendor, amount, date, memo..."
+            className="flex-1 bg-transparent text-white placeholder-slate-500 px-3 py-3 md:py-3.5 text-base outline-none min-w-0"
             id="expense-search-input"
           />
           {isSearchActive && (
@@ -425,40 +425,44 @@ export default function ExpensesPage() {
       </div>
 
       {/* Summary Bar — always visible */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 md:gap-3">
         <div className="card p-3 md:p-4">
-          <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Total</p>
-          <p className="text-lg md:text-xl font-bold text-white">{formatCurrency(summaryStats.total)}</p>
+          <p className="text-[11px] md:text-xs text-slate-500 uppercase tracking-wider mb-0.5 md:mb-1">Total</p>
+          <p className="text-base sm:text-lg md:text-xl font-bold text-white truncate">{formatCurrency(summaryStats.total)}</p>
         </div>
         <div className="card p-3 md:p-4">
-          <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Tax Claimed</p>
-          <p className="text-lg md:text-xl font-bold text-emerald-400">{formatCurrency(summaryStats.taxTotal)}</p>
+          <p className="text-[11px] md:text-xs text-slate-500 uppercase tracking-wider mb-0.5 md:mb-1">Tax Claimed</p>
+          <p className="text-base sm:text-lg md:text-xl font-bold text-emerald-400 truncate">{formatCurrency(summaryStats.taxTotal)}</p>
         </div>
         <div className="card p-3 md:p-4">
-          <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Verified</p>
-          <p className="text-lg md:text-xl font-bold text-white">
+          <p className="text-[11px] md:text-xs text-slate-500 uppercase tracking-wider mb-0.5 md:mb-1">Verified</p>
+          <p className="text-base sm:text-lg md:text-xl font-bold text-white">
             {summaryStats.verified}
-            <span className="text-sm font-normal text-slate-500 ml-1">/ {summaryStats.count}</span>
+            <span className="text-xs sm:text-sm font-normal text-slate-500 ml-1">/ {summaryStats.count}</span>
           </p>
         </div>
         <div className="card p-3 md:p-4">
-          <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Pending</p>
-          <p className="text-lg md:text-xl font-bold text-amber-400">{summaryStats.pending}</p>
+          <p className="text-[11px] md:text-xs text-slate-500 uppercase tracking-wider mb-0.5 md:mb-1">Pending</p>
+          <p className="text-base sm:text-lg md:text-xl font-bold text-amber-400">{summaryStats.pending}</p>
         </div>
-        <div className="card p-3 md:p-4">
-          <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">Matched</p>
-          <p className="text-lg md:text-xl font-bold text-cyan-400">
-            <Link2 className="w-4 h-4 inline mr-1 -mt-0.5" />
-            {summaryStats.matched}
-          </p>
+        <div className="card p-3 md:p-4 col-span-2 md:col-span-1 flex md:block items-center justify-between">
+          <div>
+            <p className="text-[11px] md:text-xs text-slate-500 uppercase tracking-wider mb-0.5 md:mb-1">Matched</p>
+            <p className="text-base sm:text-lg md:text-xl font-bold text-cyan-400">
+              <Link2 className="w-4 h-4 inline mr-1 -mt-0.5" />
+              {summaryStats.matched}
+            </p>
+          </div>
           {summaryStats.needsReceipt > 0 && (
-            <p className="text-xs text-amber-400/80 mt-0.5">{summaryStats.needsReceipt} need receipts</p>
+            <p className="text-xs text-amber-400/90 md:mt-0.5 bg-amber-500/10 md:bg-transparent px-2.5 py-1 md:p-0 rounded-full">
+              {summaryStats.needsReceipt} need receipts
+            </p>
           )}
         </div>
       </div>
 
-      {/* Inline Filters — always visible, compact chips */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Inline Filters — single-row horizontal scroll on mobile, wrap on desktop */}
+      <div className="flex md:flex-wrap items-center gap-2 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 md:mx-0 md:px-0 pb-1 md:pb-0">
         <select
           value={filter.quarter || ""}
           onChange={(e) => updateFilter({ ...filter, quarter: e.target.value || undefined })}
@@ -583,7 +587,7 @@ export default function ExpensesPage() {
               updateFilter({});
               setSearchQuery("");
             }}
-            className="text-xs text-slate-400 hover:text-white px-2 py-1 transition-colors"
+            className="flex-shrink-0 whitespace-nowrap text-xs text-slate-400 hover:text-white px-2.5 py-1.5 transition-colors"
           >
             Clear all
           </button>
@@ -726,12 +730,17 @@ function ExpenseRow({
       <td className="px-6 py-4">
         <div className="flex items-center gap-3">
           {expense.receipt_image_url && (
-            <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-800 flex-shrink-0">
-              <img
-                src={expense.receipt_image_url}
-                alt=""
-                className="w-full h-full object-cover"
-              />
+            <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-800 flex-shrink-0 flex items-center justify-center">
+              {/\.pdf($|\?|#)/i.test(expense.receipt_image_url) ||
+              expense.receipt_image_url.toLowerCase().includes(".pdf?") ? (
+                <FileText className="w-5 h-5 text-amber-400" />
+              ) : (
+                <img
+                  src={expense.receipt_image_url}
+                  alt=""
+                  className="w-full h-full object-cover"
+                />
+              )}
             </div>
           )}
           <div className="min-w-0">
@@ -821,12 +830,20 @@ function ExpenseCard({
     >
       <div className="flex items-start gap-3">
         {expense.receipt_image_url && (
-          <div className="w-12 h-16 rounded-lg overflow-hidden bg-slate-800 flex-shrink-0">
-            <img
-              src={expense.receipt_image_url}
-              alt=""
-              className="w-full h-full object-cover"
-            />
+          <div className="w-12 h-16 rounded-xl overflow-hidden bg-slate-800 border border-slate-700/50 flex-shrink-0 flex flex-col items-center justify-center">
+            {/\.pdf($|\?|#)/i.test(expense.receipt_image_url) ||
+            expense.receipt_image_url.toLowerCase().includes(".pdf?") ? (
+              <>
+                <FileText className="w-5 h-5 text-amber-400" />
+                <span className="text-[9px] font-bold text-amber-400/90 mt-0.5">PDF</span>
+              </>
+            ) : (
+              <img
+                src={expense.receipt_image_url}
+                alt=""
+                className="w-full h-full object-cover"
+              />
+            )}
           </div>
         )}
         <div className="flex-1 min-w-0">
@@ -875,7 +892,8 @@ function ExpenseCard({
               )}
               <button
                 onClick={(e) => { e.stopPropagation(); onDelete(); }}
-                className="p-1.5 text-slate-400 hover:text-red-500 min-w-[32px] min-h-[32px] flex items-center justify-center"
+                className="p-2 -mr-1.5 text-slate-400 hover:text-red-500 active:bg-red-500/10 rounded-lg min-w-[38px] min-h-[38px] flex items-center justify-center transition-colors"
+                aria-label="Delete expense"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

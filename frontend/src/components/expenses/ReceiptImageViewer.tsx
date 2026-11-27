@@ -227,6 +227,78 @@ export function ReceiptImageViewer({
     setLbPanning(false);
   }, []);
 
+  // --- Touch pinch-to-zoom, single-finger pan, & double-tap in Lightbox ---
+  const pinchStartDist = useRef<number | null>(null);
+  const pinchStartZoom = useRef<number>(1);
+  const lastTapRef = useRef<number>(0);
+
+  const getTouchDist = (touches: React.TouchList) => {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  };
+
+  const handleLbTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      if (e.touches.length === 2) {
+        setLbPanning(false);
+        pinchStartDist.current = getTouchDist(e.touches);
+        pinchStartZoom.current = lbZoom;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTapRef.current < 280) {
+          // Double-tap toggles 1x <-> 2.5x
+          setLbZoom((z) => {
+            if (z > 1.05) {
+              setLbPan({ x: 0, y: 0 });
+              return 1;
+            }
+            return 2.5;
+          });
+          lastTapRef.current = 0;
+          return;
+        }
+        lastTapRef.current = now;
+
+        if (lbZoom > 1) {
+          setLbPanning(true);
+          lbPanStart.current = {
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+            ox: lbPan.x,
+            oy: lbPan.y,
+          };
+        }
+      }
+    },
+    [lbZoom, lbPan]
+  );
+
+  const handleLbTouchMove = useCallback(
+    (e: React.TouchEvent) => {
+      if (e.touches.length === 2 && pinchStartDist.current) {
+        const dist = getTouchDist(e.touches);
+        const scale = dist / pinchStartDist.current;
+        const nextZoom = Math.min(Math.max(pinchStartZoom.current * scale, 1), 6);
+        setLbZoom(nextZoom);
+        if (nextZoom <= 1.02) setLbPan({ x: 0, y: 0 });
+      } else if (e.touches.length === 1 && lbPanning && lbZoom > 1) {
+        const dx = e.touches[0].clientX - lbPanStart.current.x;
+        const dy = e.touches[0].clientY - lbPanStart.current.y;
+        setLbPan({
+          x: lbPanStart.current.ox + dx,
+          y: lbPanStart.current.oy + dy,
+        });
+      }
+    },
+    [lbPanning, lbZoom]
+  );
+
+  const handleLbTouchEnd = useCallback(() => {
+    pinchStartDist.current = null;
+    setLbPanning(false);
+  }, []);
+
   // --- Keyboard shortcuts for lightbox ---
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -322,6 +394,11 @@ export function ReceiptImageViewer({
           onMouseDown={handlePanStart}
           onMouseUp={handlePanEnd}
           onWheel={handleWheel}
+          onClick={() => {
+            if (typeof window !== "undefined" && window.innerWidth < 768 && toolbarZoom === 1) {
+              openLightbox();
+            }
+          }}
           style={{
             cursor:
               toolbarZoom > 1
@@ -377,9 +454,9 @@ export function ReceiptImageViewer({
             />
           )}
 
-          {/* Hover hint */}
+          {/* Hover hint (desktop) */}
           {toolbarZoom === 1 && !showMagnifier && (
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+            <div className="hidden md:flex absolute inset-0 items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
               <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900/80 backdrop-blur-sm border border-slate-700/50">
                 <Search className="w-3.5 h-3.5 text-amber-400" />
                 <span className="text-xs text-slate-300">
@@ -390,9 +467,9 @@ export function ReceiptImageViewer({
           )}
         </div>
 
-        {/* Zoom controls toolbar */}
+        {/* Zoom controls toolbar — always accessible on touch devices, hover on desktop */}
         {showControls && (
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-900/90 backdrop-blur-md border border-slate-700/50 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+          <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-900/90 backdrop-blur-md border border-slate-700/60 shadow-xl opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 z-10">
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -489,14 +566,15 @@ export function ReceiptImageViewer({
             {/* Close button */}
             <button
               onClick={closeLightbox}
-              className="absolute top-4 right-4 z-[110] p-2.5 rounded-xl bg-slate-800/80 backdrop-blur border border-slate-700/50 text-slate-400 hover:text-white hover:bg-slate-700 transition-colors"
+              className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 z-[110] p-2.5 rounded-xl bg-slate-800/85 backdrop-blur border border-slate-700/50 text-slate-300 hover:text-white active:bg-slate-700 transition-colors"
               title="Close (Esc)"
+              aria-label="Close fullscreen viewer"
             >
               <X className="w-5 h-5" />
             </button>
 
             {/* Lightbox zoom controls */}
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-800/90 backdrop-blur-md border border-slate-700/50 shadow-2xl z-[110]">
+            <div className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-slate-800/90 backdrop-blur-md border border-slate-700/50 shadow-2xl z-[110]">
               <button
                 onClick={lbZoomOut}
                 disabled={lbZoom <= 0.5}
@@ -540,8 +618,8 @@ export function ReceiptImageViewer({
               </a>
             </div>
 
-            {/* Keyboard hints */}
-            <div className="absolute top-4 left-4 z-[110] flex items-center gap-3 text-[11px] text-slate-500">
+            {/* Keyboard hints (desktop only) */}
+            <div className="hidden md:flex absolute top-4 left-4 z-[110] items-center gap-3 text-[11px] text-slate-500">
               <span>
                 <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400">
                   Esc
@@ -560,9 +638,16 @@ export function ReceiptImageViewer({
               <span>Scroll to zoom</span>
             </div>
 
+            {/* Mobile touch hint when unzoomed */}
+            {lbZoom <= 1 && (
+              <div className="md:hidden absolute top-[max(1.1rem,env(safe-area-inset-top))] left-4 z-[110] px-2.5 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/50 text-[11px] text-slate-300">
+                Pinch or double-tap to zoom
+              </div>
+            )}
+
             {/* Pan indicator for lightbox */}
             {lbZoom > 1 && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 backdrop-blur-sm border border-slate-700/50 z-[110]">
+              <div className="absolute top-[max(1rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 backdrop-blur-sm border border-slate-700/50 z-[110]">
                 <Move className="w-3 h-3 text-amber-400" />
                 <span className="text-[11px] text-slate-300">
                   Drag to pan
@@ -572,12 +657,15 @@ export function ReceiptImageViewer({
 
             {/* Lightbox image */}
             <div
-              className="w-full h-full flex items-center justify-center p-12 overflow-hidden"
+              className="w-full h-full flex items-center justify-center p-3 sm:p-12 overflow-hidden touch-none"
               onWheel={handleLbWheel}
               onMouseDown={handleLbPanStart}
               onMouseMove={handleLbPanMove}
               onMouseUp={handleLbPanEnd}
               onMouseLeave={handleLbPanEnd}
+              onTouchStart={handleLbTouchStart}
+              onTouchMove={handleLbTouchMove}
+              onTouchEnd={handleLbTouchEnd}
               style={{
                 cursor:
                   lbZoom > 1
@@ -591,7 +679,9 @@ export function ReceiptImageViewer({
               <img
                 src={src}
                 alt={alt}
-                className="max-w-full max-h-full object-contain select-none transition-transform duration-200 ease-out"
+                className={`max-w-full max-h-full object-contain select-none ${
+                  lbPanning ? "" : "transition-transform duration-150 ease-out"
+                }`}
                 style={{
                   transform: `scale(${lbZoom}) translate(${lbPan.x / lbZoom}px, ${lbPan.y / lbZoom}px)`,
                 }}

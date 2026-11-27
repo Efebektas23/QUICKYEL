@@ -47,7 +47,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#F59E0B",
+  viewportFit: "cover",
+  themeColor: "#020617",
 };
 
 export default function RootLayout({
@@ -64,7 +65,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/icons/icon-192x192.svg" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
-      <body className="font-sans antialiased bg-slate-950 text-white min-h-screen">
+      <body className="font-sans antialiased bg-slate-950 text-white min-h-screen overflow-x-hidden selection:bg-amber-500/30 selection:text-amber-200">
         <Providers>{children}</Providers>
       </body>
     </html>

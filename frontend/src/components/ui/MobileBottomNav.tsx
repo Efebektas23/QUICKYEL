@@ -28,10 +28,10 @@ const mainTabs = [
 ];
 
 const moreItems = [
-  { href: "/import", label: "Import Data", icon: Download },
-  { href: "/assets", label: "Assets & CCA", icon: Package },
-  { href: "/export", label: "Export", icon: FileText },
-  { href: "/cards", label: "Cards", icon: CreditCard },
+  { href: "/import", label: "Import Data", desc: "Bank CSV & Factoring", icon: Download },
+  { href: "/assets", label: "Assets & CCA", desc: "Trucks & Depreciation", icon: Package },
+  { href: "/export", label: "Export Reports", desc: "Accountant CSV / XLSX", icon: FileText },
+  { href: "/cards", label: "Payment Cards", desc: "Manage CAD & USD cards", icon: CreditCard },
 ];
 
 export function MobileBottomNav() {
@@ -40,14 +40,16 @@ export function MobileBottomNav() {
 
   const isActive = (href: string) => {
     if (href === "more") {
-      return moreItems.some((item) => pathname === item.href);
+      return moreItems.some(
+        (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+      );
     }
-    return pathname === href;
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
     <>
-      {/* More Menu Overlay */}
+      {/* More Menu Bottom Sheet Overlay */}
       <AnimatePresence>
         {showMore && (
           <>
@@ -55,33 +57,62 @@ export function MobileBottomNav() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+              className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm md:hidden"
               onClick={() => setShowMore(false)}
             />
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-              className="fixed bottom-20 right-4 z-50 md:hidden"
+              initial={{ opacity: 0, y: 28, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 24, scale: 0.98 }}
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              className="fixed left-3 right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 md:hidden"
             >
-              <div className="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl shadow-black/50 overflow-hidden min-w-[200px]">
-                <div className="p-2">
+              <div className="bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl shadow-black/70 overflow-hidden p-3">
+                <div className="flex items-center justify-between px-2 pb-2 mb-1 border-b border-slate-800">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    More Tools
+                  </span>
+                  <button
+                    onClick={() => setShowMore(false)}
+                    className="p-1.5 rounded-full text-slate-400 active:bg-slate-800"
+                    aria-label="Close menu"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
                   {moreItems.map((item) => {
                     const Icon = item.icon;
-                    const active = pathname === item.href;
+                    const active =
+                      pathname === item.href || pathname.startsWith(`${item.href}/`);
                     return (
                       <Link
                         key={item.href}
                         href={item.href}
                         onClick={() => setShowMore(false)}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+                        className={`flex flex-col gap-1.5 p-3.5 rounded-2xl border transition-all active:scale-[0.98] ${
                           active
-                            ? "bg-amber-500/10 text-amber-500"
-                            : "text-slate-300 hover:bg-slate-700"
+                            ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
+                            : "bg-slate-800/60 border-slate-800 text-slate-200 active:bg-slate-800"
                         }`}
                       >
-                        <Icon className="w-5 h-5" />
-                        {item.label}
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                            active
+                              ? "bg-amber-500/20 text-amber-400"
+                              : "bg-slate-700/60 text-slate-300"
+                          }`}
+                        >
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold leading-tight">
+                            {item.label}
+                          </p>
+                          <p className="text-[11px] text-slate-400 leading-tight mt-0.5">
+                            {item.desc}
+                          </p>
+                        </div>
                       </Link>
                     );
                   })}
@@ -93,9 +124,9 @@ export function MobileBottomNav() {
       </AnimatePresence>
 
       {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 md:hidden">
-        <div className="bg-slate-950/95 backdrop-blur-xl border-t border-slate-800/80">
-          <div className="flex items-end justify-around px-2 safe-bottom">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden">
+        <div className="bg-slate-950/95 backdrop-blur-xl border-t border-slate-800/80 shadow-[0_-8px_30px_rgba(0,0,0,0.45)]">
+          <div className="flex items-end justify-around px-1 pt-1 safe-bottom">
             {mainTabs.map((tab) => {
               const Icon = tab.icon;
               const active = isActive(tab.href);
@@ -106,47 +137,57 @@ export function MobileBottomNav() {
                   <Link
                     key={tab.href}
                     href={tab.href}
-                    className="relative -mt-5 flex flex-col items-center group"
+                    onClick={() => setShowMore(false)}
+                    className="relative -mt-5 flex flex-col items-center pb-1.5 px-2 group"
                   >
                     <motion.div
-                      whileTap={{ scale: 0.9 }}
-                      className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg transition-all ${
+                      whileTap={{ scale: 0.92 }}
+                      className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg transition-all ring-4 ring-slate-950 ${
                         active
                           ? "bg-gradient-to-br from-amber-400 to-amber-600 shadow-amber-500/40"
-                          : "bg-gradient-to-br from-amber-500 to-amber-600 shadow-amber-500/25 group-hover:shadow-amber-500/40"
+                          : "bg-gradient-to-br from-amber-500 to-amber-600 shadow-amber-500/25"
                       }`}
                     >
                       <Camera className="w-6 h-6 text-slate-950" />
                     </motion.div>
-                    <span className={`text-[10px] mt-1 font-medium ${
-                      active ? "text-amber-500" : "text-slate-500"
-                    }`}>
-                      Upload
+                    <span
+                      className={`text-[10px] mt-1 font-semibold ${
+                        active ? "text-amber-400" : "text-slate-400"
+                      }`}
+                    >
+                      Scan
                     </span>
                   </Link>
                 );
               }
 
-              // "More" button — opens popover
+              // "More" button — opens bottom sheet
               if (tab.isMore) {
                 return (
                   <button
                     key="more"
+                    type="button"
                     onClick={() => setShowMore(!showMore)}
-                    className="flex flex-col items-center py-2 px-3 min-w-[60px]"
+                    className="relative flex flex-col items-center py-2 px-3 min-w-[64px] active:opacity-80"
                   >
-                    <div className={`p-1.5 rounded-xl transition-all ${
-                      active || showMore ? "text-amber-500" : "text-slate-500"
-                    }`}>
+                    <div
+                      className={`p-1.5 rounded-xl transition-all ${
+                        active || showMore
+                          ? "text-amber-400 bg-amber-500/10"
+                          : "text-slate-400"
+                      }`}
+                    >
                       {showMore ? (
                         <X className="w-5 h-5" />
                       ) : (
                         <Icon className="w-5 h-5" />
                       )}
                     </div>
-                    <span className={`text-[10px] mt-0.5 font-medium ${
-                      active || showMore ? "text-amber-500" : "text-slate-500"
-                    }`}>
+                    <span
+                      className={`text-[10px] mt-0.5 font-medium ${
+                        active || showMore ? "text-amber-400" : "text-slate-400"
+                      }`}
+                    >
                       {tab.label}
                     </span>
                   </button>
@@ -158,25 +199,28 @@ export function MobileBottomNav() {
                 <Link
                   key={tab.href}
                   href={tab.href}
-                  className="flex flex-col items-center py-2 px-3 min-w-[60px]"
+                  onClick={() => setShowMore(false)}
+                  className="relative flex flex-col items-center py-2 px-3 min-w-[64px] active:opacity-80"
                 >
-                  <div className={`p-1.5 rounded-xl transition-all ${
-                    active
-                      ? "text-amber-500"
-                      : "text-slate-500"
-                  }`}>
+                  <div
+                    className={`p-1.5 rounded-xl transition-all ${
+                      active ? "text-amber-400 bg-amber-500/10" : "text-slate-400"
+                    }`}
+                  >
                     <Icon className="w-5 h-5" />
                   </div>
-                  <span className={`text-[10px] mt-0.5 font-medium ${
-                    active ? "text-amber-500" : "text-slate-500"
-                  }`}>
+                  <span
+                    className={`text-[10px] mt-0.5 font-medium ${
+                      active ? "text-amber-400" : "text-slate-400"
+                    }`}
+                  >
                     {tab.label}
                   </span>
                   {active && (
                     <motion.div
                       layoutId="bottomNavIndicator"
-                      className="absolute -bottom-0 w-8 h-0.5 rounded-full bg-amber-500"
-                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                      className="absolute top-0 w-7 h-0.5 rounded-full bg-amber-400"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
                     />
                   )}
                 </Link>

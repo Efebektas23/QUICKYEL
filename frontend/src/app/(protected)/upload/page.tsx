@@ -267,15 +267,15 @@ export default function UploadPage() {
                   <motion.button
                     whileTap={{ scale: 0.97 }}
                     onClick={() => triggerGallery()}
-                    className="flex-1 flex items-center gap-3 p-4 rounded-xl bg-slate-800/80 border border-slate-700 active:bg-slate-700 transition-colors"
+                    className="flex-1 flex items-center justify-center gap-2.5 p-4 rounded-xl bg-slate-800/80 border border-slate-700 active:bg-slate-700 transition-colors"
                   >
-                    <ImageIcon className="w-5 h-5 text-slate-400" />
-                    <span className="text-sm font-medium text-white">Gallery</span>
+                    <ImageIcon className="w-5 h-5 text-amber-400" />
+                    <span className="text-sm font-medium text-white">Photos / PDF</span>
                   </motion.button>
                   <motion.button
                     whileTap={{ scale: 0.97 }}
                     onClick={() => setShowManualEntryModal(true)}
-                    className="flex-1 flex items-center gap-3 p-4 rounded-xl bg-slate-800/80 border border-slate-700 active:bg-slate-700 transition-colors"
+                    className="flex-1 flex items-center justify-center gap-2.5 p-4 rounded-xl bg-slate-800/80 border border-slate-700 active:bg-slate-700 transition-colors"
                   >
                     <PenLine className="w-5 h-5 text-slate-400" />
                     <span className="text-sm font-medium text-white">Manual</span>

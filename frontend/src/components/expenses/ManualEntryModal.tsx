@@ -200,32 +200,39 @@ export function ManualEntryModal({ isOpen, onClose, onSuccess }: ManualEntryModa
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       >
         <motion.div
-          initial={{ scale: 0.95, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.95, opacity: 0 }}
+          initial={{ y: 32, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 32, opacity: 0 }}
+          transition={{ type: "spring", stiffness: 420, damping: 34 }}
           onClick={(e) => e.stopPropagation()}
-          className="bg-slate-900 border border-slate-700 rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
+          className="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-lg max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto"
         >
+          {/* Mobile sheet handle */}
+          <div className="sm:hidden flex justify-center pt-2.5 pb-1">
+            <div className="w-10 h-1 rounded-full bg-slate-700" />
+          </div>
+
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-slate-700">
+          <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3.5 sm:p-6 bg-slate-900/95 backdrop-blur-md border-b border-slate-700">
             <div>
-              <h2 className="text-xl font-semibold text-white">Manual Entry</h2>
-              <p className="text-sm text-slate-400 mt-1">Add expense without receipt</p>
+              <h2 className="text-lg sm:text-xl font-semibold text-white">Manual Entry</h2>
+              <p className="text-xs sm:text-sm text-slate-400 mt-0.5">Add expense without receipt</p>
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+              className="p-2.5 -mr-1 hover:bg-slate-800 active:bg-slate-800 rounded-xl transition-colors"
+              aria-label="Close"
             >
               <X className="w-5 h-5 text-slate-400" />
             </button>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 sm:space-y-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             {/* Date */}
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
@@ -307,6 +314,7 @@ export function ManualEntryModal({ isOpen, onClose, onSuccess }: ManualEntryModa
                   </span>
                   <input
                     type="number"
+                    inputMode="decimal"
                     step="0.01"
                     min="0"
                     value={formData.amount}
