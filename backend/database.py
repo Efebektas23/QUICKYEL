@@ -24,33 +24,20 @@ if database_url and "public.containers" in database_url:
     logger.warning("⚠️ Internal URL format: postgresql://...@containers-XXX.railway.app:5432/...")
 
 # Check if PostgreSQL URL is provided
-if database_url and "postgresql://" in database_url:
-    # Convert postgresql:// to postgresql+asyncpg:// for async SQLAlchemy
-    if "postgresql+asyncpg://" not in database_url:
+is_railway_internal = bool(database_url and "railway.internal" in database_url.lower())
+
+if database_url and ("postgresql://" in database_url or "postgres://" in database_url):
+    # Convert postgres:// or postgresql:// to postgresql+asyncpg:// for async SQLAlchemy
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif "postgresql+asyncpg://" not in database_url:
         database_url = database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
-    
-    # Railway PostgreSQL requires SSL connection
-    # Add SSL parameter if not already present
-    if "?" not in database_url and "ssl" not in database_url.lower():
-        # Check if Railway (internal connection) - Railway uses self-signed certs
-        if "railway.app" in database_url or "railway.internal" in database_url:
-            # Railway internal connections may not require SSL verification
-            database_url = f"{database_url}?ssl=prefer"
-        else:
-            # External PostgreSQL connections should use SSL
-            database_url = f"{database_url}?ssl=require"
-    
+
     DATABASE_URL = database_url
-    logger.info("Using PostgreSQL database (asyncpg) with SSL")
+    logger.info("Using PostgreSQL database (asyncpg)")
 elif database_url and "postgresql+asyncpg://" in database_url:
-    # Already in correct format, but check SSL
-    if "?" not in database_url and "ssl" not in database_url.lower():
-        if "railway.app" in database_url or "railway.internal" in database_url:
-            database_url = f"{database_url}?ssl=prefer"
-        else:
-            database_url = f"{database_url}?ssl=require"
     DATABASE_URL = database_url
-    logger.info("Using PostgreSQL database (asyncpg) - already formatted with SSL")
+    logger.info("Using PostgreSQL database (asyncpg) - already formatted")
 else:
     # Fallback to SQLite for local development/testing
     db_path = os.path.join(os.path.dirname(__file__), "quickyel.db")
@@ -78,35 +65,28 @@ else:
     # PostgreSQL connection pool settings
     # Railway PostgreSQL connections may need SSL configuration
     
-    # Get SSL configuration - ensure it's always a dict, never None
     def get_ssl_config() -> dict:
-        """Get SSL configuration for PostgreSQL connection. Always returns a dict."""
-        # Always start with empty dict - never None
-        ssl_config = {}
-        
+        """Get asyncpg connection arguments for PostgreSQL."""
+        ssl_config: dict = {"timeout": 10}
         try:
-            if "railway" in DATABASE_URL.lower():
-                # Railway uses self-signed certificates, disable SSL verification for internal connections
-                # asyncpg SSL mode: 'disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'
-                ssl_config["ssl"] = "prefer"  # Prefer SSL but don't require strict verification for Railway
-                logger.info("Railway PostgreSQL detected - using SSL prefer mode")
-            elif "ssl" in DATABASE_URL.lower() or "sslmode" in DATABASE_URL.lower():
-                # URL already contains SSL parameters, let asyncpg handle it
+            lower_url = DATABASE_URL.lower()
+            if "ssl=" in lower_url or "sslmode=" in lower_url:
                 logger.info("SSL parameters detected in DATABASE_URL")
+            elif is_railway_internal or "localhost" in lower_url or "127.0.0.1" in lower_url:
+                # Railway private networking (.railway.internal) is already encrypted at the
+                # WireGuard mesh layer, and SSL upgrade handshakes often reset with Errno 104.
+                ssl_config["ssl"] = False
+                logger.info("Internal/local PostgreSQL detected - disabling TLS handshake (ssl=False)")
+            elif "railway" in lower_url or "rlwy.net" in lower_url:
+                # Railway TCP proxy may reset SSL upgrade if Postgres isn't serving TLS;
+                # start with False unless explicitly requested in DATABASE_URL.
+                ssl_config["ssl"] = False
+                logger.info("Railway proxy PostgreSQL detected - using ssl=False unless specified in URL")
             else:
-                # No SSL configuration needed, return empty dict
-                logger.info("No SSL configuration required")
+                ssl_config["ssl"] = "prefer"
+                logger.info("External PostgreSQL detected - using ssl=prefer")
         except Exception as e:
-            logger.warning(f"Error determining SSL config: {e}, using empty dict")
-            ssl_config = {}
-        
-        # Defensive: Always return a dict, never None
-        # Use multiple safety checks
-        if ssl_config is None:
-            ssl_config = {}
-        if not isinstance(ssl_config, dict):
-            ssl_config = {}
-        
+            logger.warning(f"Error determining SSL config: {e}, using defaults")
         return ssl_config
     
     # Get SSL config with multiple safety checks
@@ -158,9 +138,22 @@ class Base(DeclarativeBase):
 
 
 async def init_db():
-    """Initialize database tables."""
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    """Initialize database tables with retry so transient DB wakeups don't fail."""
+    import asyncio
+
+    last_err = None
+    for attempt in range(1, 4):
+        try:
+            async with engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+            return
+        except Exception as e:
+            last_err = e
+            logger.warning(f"Database init attempt {attempt}/3 failed: {type(e).__name__}: {e}")
+            if attempt < 3:
+                await asyncio.sleep(1.5 * attempt)
+    if last_err:
+        raise last_err
 
 
 async def get_db():

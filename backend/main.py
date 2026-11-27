@@ -41,8 +41,13 @@ async def lifespan(app: FastAPI):
     logger.info(f"Vision Monthly Limit: {settings.vision_monthly_limit}")
     logger.info(f"CORS Origins: {settings.cors_origins_list}")
     
-    await init_db()
-    logger.info("Database initialized")
+    try:
+        await init_db()
+        logger.info("Database initialized")
+    except Exception as e:
+        # Primary app data lives in Firebase Firestore; do not crash the whole API
+        # server if optional/legacy PostgreSQL is sleeping, unreachable, or resetting SSL.
+        logger.error(f"Database initialization skipped after error (non-fatal): {type(e).__name__}: {e}")
     
     # Pre-initialize Google services after credentials are set up
     # This ensures services are ready and any errors are caught early
