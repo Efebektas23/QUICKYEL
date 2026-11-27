@@ -9,7 +9,13 @@ from contextlib import asynccontextmanager
 import logging
 
 from config import settings
-from services.resilient_ai import bind_client_retry_attempt, reset_client_retry_attempt
+from services.resilient_ai import (
+    PRIMARY_MODEL,
+    FALLBACK_MODEL,
+    bind_client_retry_attempt,
+    get_ai_health,
+    reset_client_retry_attempt,
+)
 from database import init_db
 from routers import auth, expenses, users, export, cards, process, revenue, bank_import, factoring
 
@@ -137,21 +143,24 @@ async def root():
     """Root endpoint."""
     return {
         "message": "QuickYel API - Google Native Stack",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "docs": "/docs",
         "stack": {
-            "ocr": "Google Cloud Vision",
-            "ai": "Gemini 1.5 Flash",
-            "storage": "Google Cloud Storage",
-            "currency": "Bank of Canada API"
-        }
+            "vision_ai": PRIMARY_MODEL,
+            "fallback_ai": FALLBACK_MODEL,
+            "storage": "Firebase / Google Cloud Storage",
+            "currency": "Bank of Canada API",
+        },
     }
 
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint."""
+    """Health check endpoint including AI model & circuit breaker status."""
+    ai_health = get_ai_health()
     return {
         "status": "healthy",
-        "project": settings.google_cloud_project
+        "project": settings.google_cloud_project,
+        "gemini_configured": bool(settings.gemini_api_key),
+        "ai": ai_health,
     }

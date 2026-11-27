@@ -317,8 +317,10 @@ EXTRACT AND RETURN JSON:"""
             raise
     
     def _detect_mime_type(self, image_bytes: bytes) -> str:
-        """Detect image MIME type from magic bytes."""
-        if image_bytes[:4] == b'\x89PNG':
+        """Detect image or PDF MIME type from magic bytes."""
+        if image_bytes[:4] == b'%PDF':
+            return "application/pdf"
+        elif image_bytes[:4] == b'\x89PNG':
             return "image/png"
         elif image_bytes[:2] == b'\xff\xd8':
             return "image/jpeg"
@@ -326,7 +328,7 @@ EXTRACT AND RETURN JSON:"""
             return "image/gif"
         elif image_bytes[:4] == b'RIFF' and image_bytes[8:12] == b'WEBP':
             return "image/webp"
-        elif image_bytes[4:12] == b'ftypheic' or image_bytes[4:12] == b'ftypmif1':
+        elif image_bytes[4:12] in (b'ftypheic', b'ftypmif1', b'ftypheix', b'ftyphevc'):
             return "image/heic"
         else:
             # Default to JPEG for unknown formats

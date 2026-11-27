@@ -1249,10 +1249,14 @@ export const expensesApi = {
         // Cleanup already handled in the duplicate check, just re-throw
         throw error;
       }
-      await expensesApi.update(expenseId, {
-        processing_status: "error",
-        error_message: error.message,
-      });
+      // Clean up orphaned Storage files and blank placeholder Firestore doc
+      // so failed AI parses never leave $0.00 "Unknown" rows in Expenses.
+      for (const url of imageUrls) {
+        try { await storageApi.deleteReceipt(url); } catch { }
+      }
+      try {
+        await deleteDoc(doc(db, EXPENSES_COLLECTION, expenseId));
+      } catch { }
       throw error;
     }
   },
@@ -1416,11 +1420,9 @@ export const expensesApi = {
 
     } catch (error: any) {
       console.error("❌ Processing error:", error);
-      // Update with error
-      await expensesApi.update(expenseId, {
-        processing_status: "error",
-        error_message: error.message,
-      });
+      // Clean up orphaned Storage file and blank placeholder Firestore doc
+      try { await storageApi.deleteReceipt(imageUrl); } catch { }
+      try { await deleteDoc(doc(db, EXPENSES_COLLECTION, expenseId)); } catch { }
 
       throw error;
     }

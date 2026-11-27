@@ -292,7 +292,13 @@ class FactoringReportParser:
                 if lines and lines[-1].strip() == "```":
                     lines = lines[:-1]
                 content = "\n".join(lines).strip()
-            
+
+            if not content.startswith("{"):
+                start_idx = content.find("{")
+                end_idx = content.rfind("}")
+                if start_idx != -1 and end_idx > start_idx:
+                    content = content[start_idx : end_idx + 1]
+
             data = json.loads(content)
             _factoring_cache_put(body_sha, data)
             if idempotency_key:
@@ -312,8 +318,8 @@ class FactoringReportParser:
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="AI is recovering from recent errors. Please wait and try again.",
                 ) from e
-            status, detail = map_gemini_exception_to_http(e)
-            raise HTTPException(status_code=status, detail=detail) from e
+            http_status, detail = map_gemini_exception_to_http(e)
+            raise HTTPException(status_code=http_status, detail=detail) from e
 
 
 # Lazy initialization

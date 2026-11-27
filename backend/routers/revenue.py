@@ -104,7 +104,7 @@ class RateConfirmationParser:
                 primary_config={
                     "temperature": 0.1,
                     "top_p": 0.95,
-                    "max_output_tokens": 1024,
+                    "max_output_tokens": 8192,
                 },
             )
             self.model = self.model_factory.primary_model
@@ -127,7 +127,13 @@ class RateConfirmationParser:
             if lines and lines[-1].strip() == "```":
                 lines = lines[:-1]
             content = "\n".join(lines).strip()
-        
+
+        if not content.startswith("{"):
+            start_idx = content.find("{")
+            end_idx = content.rfind("}")
+            if start_idx != -1 and end_idx > start_idx:
+                content = content[start_idx : end_idx + 1]
+
         # Parse the JSON response
         data = json.loads(content)
         
@@ -178,8 +184,8 @@ EXTRACT AND RETURN JSON:"""
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="AI is recovering from recent errors. Please wait and try again.",
                 ) from e
-            status, detail = map_gemini_exception_to_http(e)
-            raise HTTPException(status_code=status, detail=detail) from e
+            http_status, detail = map_gemini_exception_to_http(e)
+            raise HTTPException(status_code=http_status, detail=detail) from e
     
     async def parse_from_pdf(self, pdf_content: bytes) -> dict:
         """Parse PDF directly using Gemini's multimodal capabilities."""
@@ -223,8 +229,8 @@ EXTRACT AND RETURN JSON:"""
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="AI is recovering from recent errors. Please wait and try again.",
                 ) from e
-            status, detail = map_gemini_exception_to_http(e)
-            raise HTTPException(status_code=status, detail=detail) from e
+            http_status, detail = map_gemini_exception_to_http(e)
+            raise HTTPException(status_code=http_status, detail=detail) from e
     
     async def parse_from_image(self, image_content: bytes, mime_type: str = "image/jpeg") -> dict:
         """Parse image directly using Gemini's vision capabilities."""
@@ -265,8 +271,8 @@ EXTRACT AND RETURN JSON:"""
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="AI is recovering from recent errors. Please wait and try again.",
                 ) from e
-            status, detail = map_gemini_exception_to_http(e)
-            raise HTTPException(status_code=status, detail=detail) from e
+            http_status, detail = map_gemini_exception_to_http(e)
+            raise HTTPException(status_code=http_status, detail=detail) from e
     
     def _empty_result(self) -> dict:
         """Return empty result structure."""
@@ -340,6 +346,8 @@ async def process_rate_confirmation(request: ProcessRateConfirmationRequest):
                 mime_type = "image/gif"
             elif file_content[:4] == b'RIFF':  # WebP
                 mime_type = "image/webp"
+            elif file_content[4:12] in (b'ftypheic', b'ftypmif1', b'ftypheix', b'ftyphevc'):
+                mime_type = "image/heic"
             
             parsed_data = await rate_confirmation_parser.parse_from_image(file_content, mime_type)
             raw_text = "[Parsed directly from image by Gemini]"

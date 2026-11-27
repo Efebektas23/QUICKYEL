@@ -12,6 +12,7 @@ import {
   X,
   Search,
   Move,
+  FileText,
 } from "lucide-react";
 
 interface ReceiptImageViewerProps {
@@ -269,6 +270,40 @@ export function ReceiptImageViewer({
   const lensRadius = magnifierSize / 2;
   const effectiveMagSize = compact ? Math.min(magnifierSize, 140) : magnifierSize;
   const effectiveLensRadius = effectiveMagSize / 2;
+  const isPdf = /\.pdf($|\?|#)/i.test(src) || src.toLowerCase().includes(".pdf?");
+
+  if (isPdf) {
+    return (
+      <div
+        className={`relative group rounded-xl overflow-hidden bg-slate-800 border border-slate-700/60 flex flex-col ${className}`}
+        style={{ aspectRatio }}
+      >
+        <iframe
+          src={src}
+          title={alt}
+          className="w-full flex-1 bg-slate-900 border-0"
+        />
+        <div className="flex items-center justify-between px-3 py-2 bg-slate-900/95 border-t border-slate-800 text-xs">
+          <span className="flex items-center gap-1.5 text-slate-300 font-medium">
+            <FileText className="w-3.5 h-3.5 text-amber-400" />
+            PDF Document
+          </span>
+          {showExternalLink && (
+            <a
+              href={src}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center gap-1 text-amber-400 hover:text-amber-300 font-medium"
+            >
+              Open PDF
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

@@ -461,7 +461,13 @@ CATEGORIZE ALL {len(transactions)} TRANSACTIONS AND RETURN JSON ARRAY:"""
                 if lines and lines[-1].strip() == "```":
                     lines = lines[:-1]
                 content = "\n".join(lines).strip()
-            
+
+            if not content.startswith("["):
+                start_idx = content.find("[")
+                end_idx = content.rfind("]")
+                if start_idx != -1 and end_idx > start_idx:
+                    content = content[start_idx : end_idx + 1]
+
             categorized = json.loads(content)
             
             # Merge AI categorization with parsed transactions
@@ -962,6 +968,7 @@ async def parse_bank_csv(request: ParseBankCSVRequest):
                 vendor_name=tx.get("vendor_name", ""),
                 notes=tx.get("notes", ""),
                 confidence=tx.get("confidence", 0.5),
+                is_asset_candidate=bool(tx.get("is_asset_candidate", False)),
             ))
         
         # Detect if this is a USD or CAD account based on which column has data

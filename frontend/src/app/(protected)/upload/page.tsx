@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   ChevronDown,
   Link2,
+  FileText,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -78,9 +79,10 @@ export default function UploadPage() {
     onDrop,
     accept: {
       "image/*": [".jpeg", ".jpg", ".png", ".gif", ".webp", ".heic"],
+      "application/pdf": [".pdf"],
     },
     maxFiles: 5,
-    maxSize: 10 * 1024 * 1024, // 10MB per file
+    maxSize: 15 * 1024 * 1024, // 15MB per file (supports multi-page PDF invoices)
     disabled: uploadState !== "idle" && uploadState !== "error",
   });
 
@@ -98,22 +100,24 @@ export default function UploadPage() {
     setProgress(0);
     setError(null);
 
+    let progressInterval: ReturnType<typeof setInterval> | null = null;
     try {
       // Progress simulation
-      const progressInterval = setInterval(() => {
+      progressInterval = setInterval(() => {
         setProgress((p) => Math.min(p + 5, 30));
       }, 100);
 
       setUploadState("processing");
       setProgress(40);
 
-      // Upload all files and process (multi-image support)
+      // Upload all files and process (multi-image & PDF support)
       const result = await expensesApi.uploadMultiple(
         selectedFiles.map(f => f.file),
         skipDuplicateCheck
       );
 
       clearInterval(progressInterval);
+      progressInterval = null;
       setProgress(100);
       setProcessedExpense(result);
       setUploadState("success");
@@ -142,10 +146,13 @@ export default function UploadPage() {
         }
         toast.error("Duplicate receipt detected!");
       } else {
-        setError(err.message || "Failed to process receipt");
+        const msg = err.message || "Failed to process receipt";
+        setError(msg);
         setSimilarRecords([]);
-        toast.error("Failed to process receipt");
+        toast.error(msg.length > 110 ? `${msg.slice(0, 110)}…` : msg);
       }
+    } finally {
+      if (progressInterval) clearInterval(progressInterval);
     }
   };
 
@@ -209,7 +216,7 @@ export default function UploadPage() {
       <input
         ref={galleryInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,application/pdf,.pdf"
         multiple
         onChange={handleFileInputChange}
         className="hidden"
@@ -337,14 +344,14 @@ export default function UploadPage() {
                       <div>
                         <p className="text-lg font-medium text-white mb-1">
                           {isDragActive
-                            ? "Drop receipts here"
-                            : "Drag & drop receipt images"}
+                            ? "Drop receipts or invoices here"
+                            : "Drag & drop receipt images or PDF invoices"}
                         </p>
                         <p className="text-slate-500">
-                          or click to browse • Multiple images supported
+                          or click to browse • Multiple files supported
                         </p>
                         <p className="text-slate-600 text-sm mt-1">
-                          JPEG, PNG, HEIC • Max 10MB per image
+                          JPEG, PNG, HEIC, PDF • Max 15MB per file
                         </p>
                       </div>
                     </div>
@@ -358,7 +365,7 @@ export default function UploadPage() {
               <div className="card p-4 md:p-6">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-medium text-white">
-                    {selectedFiles.length} image{selectedFiles.length > 1 ? "s" : ""} selected
+                    {selectedFiles.length} file{selectedFiles.length > 1 ? "s" : ""} selected
                   </span>
                   <button
                     onClick={reset}
@@ -369,27 +376,44 @@ export default function UploadPage() {
                   </button>
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                  {selectedFiles.map((sf, index) => (
-                    <div
-                      key={index}
-                      className="relative aspect-[3/4] rounded-xl overflow-hidden bg-slate-800 group"
-                    >
-                      <img
-                        src={sf.preview}
-                        alt={`Receipt ${index + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                      <button
-                        onClick={() => removeFile(index)}
-                        className="absolute top-1.5 right-1.5 w-7 h-7 bg-red-500/90 rounded-full flex items-center justify-center opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                  {selectedFiles.map((sf, index) => {
+                    const isPdf =
+                      sf.file.type === "application/pdf" ||
+                      sf.file.name.toLowerCase().endsWith(".pdf");
+                    return (
+                      <div
+                        key={index}
+                        className="relative aspect-[3/4] rounded-xl overflow-hidden bg-slate-800 group"
                       >
-                        <X className="w-4 h-4 text-white" />
-                      </button>
-                      <div className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full font-medium">
-                        {index + 1}
+                        {isPdf ? (
+                          <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-slate-800/90 border border-slate-700/60 rounded-xl">
+                            <FileText className="w-8 h-8 text-amber-400 mb-1.5 flex-shrink-0" />
+                            <span className="text-[11px] font-medium text-slate-200 line-clamp-2 break-all px-1">
+                              {sf.file.name}
+                            </span>
+                            <span className="text-[10px] text-amber-400/80 mt-0.5 uppercase font-semibold">
+                              PDF
+                            </span>
+                          </div>
+                        ) : (
+                          <img
+                            src={sf.preview}
+                            alt={`Receipt ${index + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                        <button
+                          onClick={() => removeFile(index)}
+                          className="absolute top-1.5 right-1.5 w-7 h-7 bg-red-500/90 rounded-full flex items-center justify-center opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                        >
+                          <X className="w-4 h-4 text-white" />
+                        </button>
+                        <div className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full font-medium">
+                          {index + 1}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {/* Add More */}
                   <button
                     onClick={() => triggerGallery()}
