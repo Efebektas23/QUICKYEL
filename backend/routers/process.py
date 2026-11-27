@@ -14,6 +14,7 @@ from datetime import datetime
 
 from services.gemini_service import gemini_service
 from services.currency_service import currency_service
+from services.resilient_ai import map_gemini_exception_to_http
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -161,7 +162,8 @@ async def process_receipt(request: ProcessReceiptRequest):
         )
     except Exception as e:
         logger.error(f"Error processing receipt: {str(e)}")
+        http_status, detail = map_gemini_exception_to_http(e)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error processing receipt: {str(e)}"
+            status_code=http_status,
+            detail=detail,
         )

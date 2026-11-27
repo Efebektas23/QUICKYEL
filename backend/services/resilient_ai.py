@@ -59,9 +59,12 @@ class ModelTier(Enum):
     FALLBACK = "fallback"
 
 
+PRIMARY_MODEL = "gemini-4-hydrogen"
+FALLBACK_MODEL = "gemini-3.8-flash"
+
 MODEL_CHAIN = [
-    {"name": "gemini-2.5-pro", "tier": ModelTier.PRIMARY},
-    {"name": "gemini-2.5-flash", "tier": ModelTier.FALLBACK},
+    {"name": PRIMARY_MODEL, "tier": ModelTier.PRIMARY},
+    {"name": FALLBACK_MODEL, "tier": ModelTier.FALLBACK},
 ]
 
 MAX_RETRIES = 4
@@ -240,6 +243,11 @@ def map_gemini_exception_to_http(exc: Exception) -> Tuple[int, str]:
         return (400, "Invalid request to AI (prompt or payload). Check input and try again.")
     if code == 401 or "api key invalid" in lower or "invalid api key" in lower:
         return (401, "Gemini API key is missing or invalid.")
+    if code == 402 or "prepayment credits" in lower or "credits are depleted" in lower:
+        return (
+            402,
+            "Gemini API prepayment credits are depleted. Please add credits in Google AI Studio (https://ai.studio/projects).",
+        )
     if code == 403 or "permission denied" in lower or "forbidden" in lower:
         return (403, "Gemini API access denied for this project or key.")
     if code == 404 or ("not found" in lower and "model" in lower):
@@ -261,6 +269,10 @@ def _is_retryable_error(error: Exception) -> bool:
     if isinstance(error, TimeoutError):
         return True
     error_str = str(error).lower()
+    # Billing / prepayment credit exhaustion (HTTP 402) is not transient — fail fast
+    # instead of burning 8 retries + backoff and tripping the circuit breaker.
+    if getattr(error, "code", None) == 402 or "prepayment credits" in error_str or "credits are depleted" in error_str:
+        return False
     for keyword in RETRYABLE_ERROR_KEYWORDS:
         if keyword.lower() in error_str:
             return True
@@ -410,17 +422,17 @@ class ResilientModelFactory:
         try:
             genai.configure(api_key=self.api_key)
             self.primary_model = genai.GenerativeModel(
-                model_name="gemini-2.5-pro",
+                model_name=PRIMARY_MODEL,
                 generation_config=self.primary_config,
             )
             self.fallback_model = genai.GenerativeModel(
-                model_name="gemini-2.5-flash",
+                model_name=FALLBACK_MODEL,
                 generation_config=self.primary_config,
             )
             self._initialized = True
             logger.info(
-                "ResilientModelFactory initialized — "
-                "primary: gemini-2.5-pro, fallback: gemini-2.5-flash"
+                f"ResilientModelFactory initialized — "
+                f"primary: {PRIMARY_MODEL}, fallback: {FALLBACK_MODEL}"
             )
         except Exception as e:
             logger.error(f"Failed to initialize AI models: {e}")
@@ -449,8 +461,8 @@ def get_ai_health() -> dict:
     return {
         "circuit_breaker": _circuit_breaker.status,
         "models": {
-            "primary": "gemini-2.5-pro",
-            "fallback": "gemini-2.5-flash",
+            "primary": PRIMARY_MODEL,
+            "fallback": FALLBACK_MODEL,
         },
         "config": {
             "max_retries_per_model": MAX_RETRIES,
@@ -498,7 +510,11 @@ def extract_response_text(response: Any) -> str:
     try:
         parts = response.parts
         if parts:
-            texts = [p.text for p in parts if hasattr(p, "text") and p.text]
+            texts = [
+                p.text
+                for p in parts
+                if hasattr(p, "text") and p.text and not getattr(p, "thought", False)
+            ]
             if texts:
                 return "\n".join(texts)
     except (ValueError, AttributeError):
@@ -509,7 +525,11 @@ def extract_response_text(response: Any) -> str:
         candidates = response.candidates
         if candidates:
             content_parts = candidates[0].content.parts
-            texts = [p.text for p in content_parts if hasattr(p, "text") and p.text]
+            texts = [
+                p.text
+                for p in content_parts
+                if hasattr(p, "text") and p.text and not getattr(p, "thought", False)
+            ]
             if texts:
                 return "\n".join(texts)
     except (ValueError, AttributeError, IndexError):

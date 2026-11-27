@@ -161,14 +161,9 @@ RESPOND WITH ONLY THIS JSON (no markdown, no explanation):
                 return
             
             # Initialize resilient model factory (retry + fallback + circuit breaker)
-            # Uses gemini-2.5-pro (best OCR/vision) → gemini-2.5-flash (fast fallback)
-            #
-            # IMPORTANT: gemini-2.5-* are "thinking" models whose internal reasoning
-            # tokens are charged against max_output_tokens. Receipts with dense data
-            # (QR codes, multiple line items, taxes) routinely consume 700–2200
-            # thinking tokens before emitting any JSON. A 1024 cap silently truncates
-            # output to "" → JSON decode fails → empty fields. Use 8192 to leave
-            # ample budget for thinking + the ~200-token JSON payload.
+            # Uses gemini-4-hydrogen (primary) → gemini-3.8-flash (fallback).
+            # Keep max_output_tokens at 8192 so thinking/reasoning tokens on dense
+            # receipts never truncate the JSON payload.
             self.model_factory = ResilientModelFactory(
                 api_key=api_key,
                 primary_config={
@@ -347,7 +342,14 @@ EXTRACT AND RETURN JSON:"""
             if lines and lines[-1].strip() == "```":
                 lines = lines[:-1]
             content = "\n".join(lines).strip()
-        
+
+        # Fallback: extract JSON object if surrounded by extra prose
+        if not content.startswith("{"):
+            start_idx = content.find("{")
+            end_idx = content.rfind("}")
+            if start_idx != -1 and end_idx > start_idx:
+                content = content[start_idx : end_idx + 1]
+
         # Parse the JSON response
         data = json.loads(content)
         
